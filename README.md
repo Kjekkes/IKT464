@@ -8,8 +8,7 @@ time, and a product-value status (strengthening, stable, weakening, or unclear).
 conclusion cites the reports it is based on.
 
 The repository contains code only. No customer data, model output, review files, or
-results are included, and the scripts need an export of Elkem's processed Salesforce
-reports to run.
+results are included.
 
 ## Setup
 
