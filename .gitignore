@@ -1,0 +1,18 @@
+# Allowlist: everything is ignored except the files named below, so that data,
+# results, review files, reports and local secrets cannot be committed by mistake.
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/.env.example
+!/*.py
+!/customer_dashboard_template.html
+!/eval_dashboard_template.html
+!/figures/
+/figures/*
+!/figures/dashboard_example.png
+!/figures/customer_dashboard_demo.html
+
+# Local helper scripts and caches
+/_tmp*.py
+__pycache__/

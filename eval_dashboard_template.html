@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,.10); --neutral:#f0efec; --wash:rgba(11,11,11,.045);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#4a3aa7; --s8:#e34948;
+  --blue:#2a78d6; --red:#e34948;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --surface:#1a1a19; --page:#0d0d0d; --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10); --neutral:#383835; --wash:rgba(255,255,255,.06);
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767;
+    --blue:#3987e5; --red:#e66767;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface:#1a1a19; --page:#0d0d0d; --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10); --neutral:#383835; --wash:rgba(255,255,255,.06);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#008300; --s7:#9085e9; --s8:#e66767;
+  --blue:#3987e5; --red:#e66767;
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1280px; margin:0 auto; padding:24px 20px 64px; }
+header.top { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:16px; }
+h1 { margin:0 0 2px; font-size:22px; font-weight:600; }
+h2 { margin:32px 0 4px; font-size:16px; font-weight:600; }
+h3 { margin:0 0 2px; font-size:14px; font-weight:600; }
+.sub { margin:0 0 12px; color:var(--ink2); font-size:13px; }
+.muted { color:var(--muted); }
+button, select { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--axis); border-radius:6px; padding:5px 8px; }
+button { cursor:pointer; }
+button:hover, select:hover { background:var(--wash); }
+.filters { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+.filters label { display:flex; align-items:center; gap:8px; color:var(--ink2); font-size:13px; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 18px; margin:12px 0 0; color:var(--ink2); font-size:13px; }
+.legend span { display:inline-flex; align-items:center; gap:7px; }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; flex:none; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:16px; }
+.kpi { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+.kpi-label { color:var(--ink2); font-size:13px; }
+.kpi-value { font-size:28px; font-weight:600; margin-top:2px; }
+.kpi-sub { color:var(--muted); font-size:12px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:12px; }
+.bars { display:flex; flex-direction:column; gap:2px; }
+.bar-row { display:grid; grid-template-columns:190px 1fr; align-items:center; min-height:28px; border-radius:6px; }
+.bar-row:hover, .bar-row:focus-visible { background:var(--wash); outline:none; }
+.bar-label { display:flex; align-items:center; gap:8px; overflow:hidden; white-space:nowrap; font-size:13px; color:var(--ink2); padding-left:4px; }
+.bar-label span:last-child { overflow:hidden; text-overflow:ellipsis; }
+.bar-track { position:relative; height:28px; border-left:1px solid var(--axis); }
+.bar { position:absolute; left:0; top:7px; height:14px; max-width:100%; border-radius:0 4px 4px 0; }
+.bar-val { position:absolute; top:5px; font-size:12px; color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.bar-na { position:absolute; left:8px; top:5px; font-size:12px; color:var(--muted); }
+.tablewrap { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--grid); }
+th { font-weight:600; color:var(--ink2); }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+td.best { font-weight:700; }
+table.heat { border-collapse:separate; border-spacing:2px; }
+table.heat th, table.heat td { border-bottom:none; padding:6px 8px; }
+table.heat th.sys { text-align:center; vertical-align:bottom; font-size:12px; min-width:98px; }
+table.heat th.sys .dep { display:flex; align-items:center; justify-content:center; gap:6px; color:var(--ink); }
+table.heat th.sys .mode { color:var(--muted); font-weight:400; }
+table.heat td.cust { white-space:nowrap; color:var(--ink); padding-right:16px; }
+td.cell { text-align:center; border-radius:4px; font-size:12px; min-width:98px; }
+td.cell .glyph { font-weight:700; margin-right:5px; }
+td.cell:hover, td.cell:focus-visible, td.cellv:hover, td.cellv:focus-visible { outline:2px solid var(--ink2); outline-offset:-2px; }
+.st-up { background:color-mix(in srgb, var(--blue) 34%, var(--surface)); }
+.st-down { background:color-mix(in srgb, var(--red) 34%, var(--surface)); }
+.st-mid { background:var(--neutral); }
+.st-none { color:var(--muted); }
+.st-ref { box-shadow:inset 0 0 0 1px var(--axis); }
+.keyrow { display:flex; flex-wrap:wrap; gap:6px 16px; margin:0 0 12px; font-size:12px; color:var(--ink2); }
+.keyrow span { display:inline-flex; align-items:center; gap:6px; }
+.keyrow i { display:inline-block; width:22px; height:14px; border-radius:3px; }
+.seg { display:inline-flex; gap:2px; margin-bottom:10px; }
+.seg button.on { background:var(--ink); color:var(--surface); border-color:var(--ink); }
+td.cellv { text-align:center; border-radius:4px; font-variant-numeric:tabular-nums; min-width:70px; }
+details { margin-top:12px; }
+summary { cursor:pointer; color:var(--ink2); }
+.sys-card { display:flex; flex-direction:column; gap:10px; }
+.sys-head { display:flex; align-items:center; gap:8px; font-weight:600; }
+.sys-head small { color:var(--muted); font-weight:400; margin-left:auto; }
+.stab { display:grid; grid-template-columns:110px 1fr; gap:4px 10px; font-size:13px; }
+.chip { display:inline-block; padding:1px 8px; border:1px solid var(--axis); border-radius:999px; font-size:12px; color:var(--ink2); margin-right:4px; }
+.chip.status { color:var(--ink); }
+.finding { border-top:1px solid var(--grid); padding-top:8px; }
+.finding p, .stab p { margin:4px 0 0; color:var(--ink2); font-size:13px; }
+.finding .topic { font-weight:600; }
+.ids { margin-top:4px; font-size:12px; display:flex; flex-wrap:wrap; gap:4px 10px; }
+.ids a { color:var(--blue); text-decoration:none; }
+.ids a:hover { text-decoration:underline; }
+.empty { color:var(--muted); padding:18px 0; }
+#tip { position:fixed; z-index:10; pointer-events:none; display:none; max-width:360px; padding:8px 10px; background:var(--surface); color:var(--ink); border:1px solid var(--axis); border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.18); font-size:12px; }
+#tip strong { display:block; font-size:13px; }
+#tip div { color:var(--ink2); margin-top:2px; }
+footer { margin-top:40px; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>__TITLE__</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <button id="theme" type="button" aria-label="Toggle light and dark theme">Theme</button>
+  </header>
+
+  <div class="filters" id="filters" role="group" aria-label="Filters"></div>
+  <div class="legend" id="legend" aria-label="Models"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>System comparison</h2>
+  <p class="sub">Per-run means over the selected runs. Bars are coloured by model; the label names the input mode.</p>
+  <div class="grid" id="ops"></div>
+  <details><summary>Table view</summary><div class="tablewrap" id="opstable"></div></details>
+
+  <h2>Stability assessments</h2>
+  <p class="sub">One run per cell (the selected repeat). Colour, arrow and word all give the status.</p>
+  <div class="keyrow" id="stabkey"></div>
+  <div class="card"><h3>product_value</h3><div class="tablewrap" id="heat-product"></div></div>
+
+  <h2>Technical-support usage</h2>
+  <p class="sub" id="supportsub"></p>
+  <div class="card"><div class="tablewrap" id="support"></div></div>
+
+  <h2>Agreement between systems</h2>
+  <p class="sub">No reference needed: how often two systems give the same answer for the same customers.</p>
+  <div class="card">
+    <div class="seg" id="agreeseg" role="group" aria-label="Agreement metric"></div>
+    <div class="tablewrap" id="agree"></div>
+  </div>
+
+  <h2>Agreement with the manual reference</h2>
+  <p class="sub" id="qualsub"></p>
+  <div class="card"><div class="tablewrap" id="quality"></div></div>
+
+  <h2>Customer detail</h2>
+  <p class="sub" id="detailsub"></p>
+  <div class="grid" id="detail"></div>
+
+  <footer id="foot"></footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function () {
+'use strict';
+var D = JSON.parse(document.getElementById('data').textContent);
+var BASE = 'baseline-b0';
+var DIMS = ['product_value'];
+var MODE_ORDER = { combined: 0, metadata: 1, text: 2, rules: 3 };
+var STATUS = {
+  strengthening: { g: '↑', cls: 'st-up' },
+  stable: { g: '=', cls: 'st-mid' },
+  weakening: { g: '↓', cls: 'st-down' },
+  unclear: { g: '?', cls: 'st-none' }
+};
+var DASH = '–', MID = '·', PM = '±';
+
+function $(s) { return document.querySelector(s); }
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function mean(a) {
+  a = a.filter(function (v) { return v !== null && v !== undefined; });
+  return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null;
+}
+function sd(a) {
+  if (a.length < 2) return null;
+  var m = mean(a);
+  return Math.sqrt(a.reduce(function (s, v) { return s + (v - m) * (v - m); }, 0) / (a.length - 1));
+}
+function fmt(v, d) { return v === null || v === undefined ? DASH : v.toFixed(d === undefined ? 2 : d); }
+function pct(v) { return v === null || v === undefined ? DASH : (v * 100).toFixed(1) + '%'; }
+function thousands(v) { return v === null || v === undefined ? DASH : Math.round(v).toLocaleString('en-US'); }
+
+var deployments = Array.from(new Set(D.runs.map(function (r) { return r.deployment; }))).sort(function (a, b) {
+  if (a === BASE) return -1;
+  if (b === BASE) return 1;
+  return a.localeCompare(b);
+});
+var models = deployments.filter(function (d) { return d !== BASE; });
+function depColor(d) { return d === BASE ? 'var(--muted)' : 'var(--s' + ((models.indexOf(d) % 8) + 1) + ')'; }
+function sysKey(r) { return r.deployment + ' / ' + r.mode; }
+function sysDep(s) { return s.split(' / ')[0]; }
+function sysMode(s) { return s.split(' / ')[1]; }
+function sysLabel(s) { return sysDep(s) + ' ' + MID + ' ' + sysMode(s); }
+function systemsIn(runs) {
+  var set = Array.from(new Set(runs.map(sysKey)));
+  set.sort(function (a, b) {
+    var d = deployments.indexOf(sysDep(a)) - deployments.indexOf(sysDep(b));
+    return d !== 0 ? d : MODE_ORDER[sysMode(a)] - MODE_ORDER[sysMode(b)];
+  });
+  return set;
+}
+
+var customers = Array.from(new Map(D.runs.map(function (r) { return [r.slug, r.customer]; })).entries())
+  .sort(function (a, b) { return a[1].localeCompare(b[1]); });
+function custName(slug) { return customers.find(function (c) { return c[0] === slug; })[1]; }
+var repeats = Array.from(new Set(D.runs.map(function (r) { return r.repeat; }))).sort(function (a, b) { return a - b; });
+var modesPresent = Array.from(new Set(D.runs.map(function (r) { return r.mode; }))).filter(function (m) { return m !== 'rules'; })
+  .sort(function (a, b) { return MODE_ORDER[a] - MODE_ORDER[b]; });
+var state = { customer: 'all', model: 'all', mode: 'all', repeat: repeats[0], agree: 'stability' };
+
+function selRuns() {
+  return D.runs.filter(function (r) {
+    return (state.customer === 'all' || r.slug === state.customer) &&
+      (state.model === 'all' || r.deployment === state.model || r.deployment === BASE) &&
+      (r.mode === 'rules' || state.mode === 'all' || r.mode === state.mode);
+  });
+}
+function selRunsRepeat() {
+  return selRuns().filter(function (r) { return r.deployment === BASE || r.repeat === state.repeat; });
+}
+function groupBySystem(runs) {
+  var map = new Map();
+  systemsIn(runs).forEach(function (s) { map.set(s, []); });
+  runs.forEach(function (r) { map.get(sysKey(r)).push(r); });
+  return map;
+}
+
+var tip = $('#tip');
+function showTip(content, x, y) {
+  clear(tip);
+  tip.appendChild(el('strong', null, content.title));
+  content.lines.forEach(function (l) { if (l) tip.appendChild(el('div', null, l)); });
+  tip.style.display = 'block';
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(x + 14, window.innerWidth - w - 8)) + 'px';
+  tip.style.top = Math.max(8, Math.min(y + 14, window.innerHeight - h - 8)) + 'px';
+}
+function hideTip() { tip.style.display = 'none'; }
+function attachTip(node, build) {
+  node.addEventListener('pointermove', function (e) { showTip(build(), e.clientX, e.clientY); });
+  node.addEventListener('pointerleave', hideTip);
+  node.addEventListener('focus', function () {
+    var r = node.getBoundingClientRect();
+    showTip(build(), r.left + 12, r.bottom - 8);
+  });
+  node.addEventListener('blur', hideTip);
+}
+
+function isDark() {
+  var t = document.documentElement.getAttribute('data-theme');
+  return t === 'dark' || (t !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+var SEQ = ['#cde2fb', '#9ec5f4', '#5598e7', '#2a78d6', '#1c5cab', '#104281', '#0d366b'];
+function hexToRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+function seqColor(t) {
+  var arr = isDark() ? SEQ.slice().reverse() : SEQ;
+  var pos = Math.max(0, Math.min(1, t)) * (arr.length - 1);
+  var i = Math.min(Math.floor(pos), arr.length - 2), f = pos - i;
+  var a = hexToRgb(arr[i]), b = hexToRgb(arr[i + 1]);
+  var c = a.map(function (v, k) { return Math.round(v + (b[k] - v) * f); });
+  var lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+  return { bg: 'rgb(' + c.join(',') + ')', fg: lum > 0.55 ? '#0b0b0b' : '#ffffff' };
+}
+
+function operational(runs) {
+  var cited = 0, invalid = 0, withInv = 0;
+  runs.forEach(function (r) {
+    var n = (r.ev.invalid_report_ids || []).length;
+    cited += r.ev.cited_report_ids || 0;
+    invalid += n;
+    if (n) withInv++;
+  });
+  return {
+    runs: runs.length,
+    prompt: mean(runs.map(function (r) { return r.ev.prompt_tokens; })),
+    completion: mean(runs.map(function (r) { return r.ev.completion_tokens; })),
+    latency: mean(runs.map(function (r) { return r.ev.latency_seconds; })),
+    findings: mean(runs.map(function (r) { return r.f.findings.length; })),
+    cited: cited, invalid: invalid, rate: cited ? invalid / cited : null, withInv: withInv
+  };
+}
+function pushTo(map, key, v) { if (!map.has(key)) map.set(key, []); map.get(key).push(v); }
+function matchFindings(pred, ref, requireOverlap) {
+  var pairs = [];
+  pred.forEach(function (p, i) {
+    ref.forEach(function (r, j) {
+      if (p.finding_type !== r.finding_type || p.category !== r.category) return;
+      var rs = new Set(r.supporting_report_ids || []);
+      var ov = (p.supporting_report_ids || []).filter(function (id, k, arr) { return rs.has(id) && arr.indexOf(id) === k; }).length;
+      if (ov || !requireOverlap) pairs.push([-ov, i, j]);
+    });
+  });
+  pairs.sort(function (x, y) { return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
+  var usedP = new Set(), usedR = new Set(), tp = 0, devOk = 0;
+  pairs.forEach(function (q) {
+    if (usedP.has(q[1]) || usedR.has(q[2])) return;
+    usedP.add(q[1]); usedR.add(q[2]); tp++;
+    if (pred[q[1]].development === ref[q[2]].development) devOk++;
+  });
+  return { tp: tp, fp: pred.length - tp, fn: ref.length - tp, devOk: devOk };
+}
+function ratio(a, b) { return b ? a / b : null; }
+function qualityFor(runs) {
+  var byRep = new Map();
+  runs.filter(function (r) { return D.references[r.slug]; }).forEach(function (r) { pushTo(byRep, r.repeat, r); });
+  var rows = [];
+  Array.from(byRep.keys()).sort(function (a, b) { return a - b; }).forEach(function (rep) {
+    var tp = 0, fp = 0, fn = 0, devOk = 0, st = { product_value: [0, 0] }, ab = [0, 0], ltp = 0, lfp = 0, lfn = 0;
+    byRep.get(rep).forEach(function (r) {
+      var ref = D.references[r.slug];
+      var m = matchFindings(r.f.findings, ref.findings, true);
+      tp += m.tp; fp += m.fp; fn += m.fn; devOk += m.devOk;
+      var lm = matchFindings(r.f.findings, ref.findings, false);
+      ltp += lm.tp; lfp += lm.fp; lfn += lm.fn;
+      DIMS.forEach(function (d) {
+        st[d][1]++;
+        if (r.f.stability_assessments[d].status === ref.stability[d].status) st[d][0]++;
+      });
+      ab[1]++;
+      if (!!r.f.insufficient_evidence === !!ref.no_meaningful_development) ab[0]++;
+    });
+    rows.push({
+      precision: ratio(tp, tp + fp), recall: ratio(tp, tp + fn), f1: ratio(2 * tp, 2 * tp + fp + fn),
+      f1tc: ratio(2 * ltp, 2 * ltp + lfp + lfn),
+      dev: ratio(devOk, tp), sp: ratio(st.product_value[0], st.product_value[1]), abst: ratio(ab[0], ab[1])
+    });
+  });
+  return rows;
+}
+function summarize(rows, key) {
+  var v = rows.map(function (r) { return r[key]; }).filter(function (x) { return x !== null; });
+  return v.length ? { m: mean(v), s: sd(v) } : null;
+}
+function pm(x) { return x ? (x.s === null ? x.m.toFixed(2) : x.m.toFixed(2) + ' ' + PM + ' ' + x.s.toFixed(2)) : DASH; }
+
+function addSelect(parent, label, options, key, numeric) {
+  var wrap = el('label', null, label);
+  var sel = document.createElement('select');
+  options.forEach(function (o) {
+    var opt = el('option', null, o[1]);
+    opt.value = o[0];
+    sel.appendChild(opt);
+  });
+  sel.value = String(state[key]);
+  sel.addEventListener('change', function () {
+    state[key] = numeric ? Number(sel.value) : sel.value;
+    render();
+  });
+  wrap.appendChild(sel);
+  parent.appendChild(wrap);
+}
+function buildFilters() {
+  var f = $('#filters');
+  addSelect(f, 'Customer', [['all', 'All customers']].concat(customers.map(function (c) { return [c[0], c[1]]; })), 'customer');
+  addSelect(f, 'Model', [['all', 'All models']].concat(models.map(function (d) { return [d, d]; })), 'model');
+  addSelect(f, 'Mode', [['all', 'All modes']].concat(modesPresent.map(function (m) { return [m, m]; })), 'mode');
+  if (repeats.length > 1) {
+    addSelect(f, 'Repeat', repeats.map(function (r) { return [String(r), 'Run ' + r]; }), 'repeat', true);
+  }
+  var lg = $('#legend');
+  deployments.forEach(function (d) {
+    var s = el('span');
+    var dot = el('i', 'dot');
+    dot.style.background = depColor(d);
+    s.appendChild(dot);
+    s.appendChild(el('span', null, d === BASE ? d + ' (rule-based)' : d));
+    lg.appendChild(s);
+  });
+}
+
+function renderKpis(runs) {
+  var k = $('#kpis');
+  clear(k);
+  var llm = runs.filter(function (r) { return r.deployment !== BASE; });
+  var o = operational(llm);
+  function tile(label, value, sub) {
+    var t = el('div', 'kpi');
+    t.appendChild(el('div', 'kpi-label', label));
+    t.appendChild(el('div', 'kpi-value', value));
+    if (sub) t.appendChild(el('div', 'kpi-sub', sub));
+    k.appendChild(t);
+  }
+  tile('Runs', String(runs.length), llm.length + ' model runs, ' + (runs.length - llm.length) + ' baseline');
+  tile('Customers', String(new Set(runs.map(function (r) { return r.slug; })).size));
+  tile('Systems', String(systemsIn(runs).length));
+  tile('Invalid report IDs (models)', o.runs ? o.invalid + ' of ' + thousands(o.cited) : DASH,
+    o.runs ? pct(o.rate) + ' of cited IDs not in the customer data' : '');
+}
+
+function barChart(parent, title, sub, rows, valueOf, format) {
+  var card = el('section', 'card');
+  card.appendChild(el('h3', null, title));
+  card.appendChild(el('p', 'sub', sub));
+  var list = el('div', 'bars');
+  var vals = rows.map(valueOf).filter(function (v) { return v !== null && v !== undefined; });
+  var max = (vals.length ? Math.max.apply(null, vals) : 0) * 1.22 || 1;
+  rows.forEach(function (r) {
+    var row = el('div', 'bar-row');
+    row.tabIndex = 0;
+    var lab = el('div', 'bar-label');
+    var dot = el('i', 'dot');
+    dot.style.background = depColor(sysDep(r.sys));
+    lab.appendChild(dot);
+    lab.appendChild(el('span', null, sysLabel(r.sys)));
+    lab.title = sysLabel(r.sys);
+    var track = el('div', 'bar-track');
+    var v = valueOf(r);
+    if (v === null || v === undefined) {
+      track.appendChild(el('span', 'bar-na', 'n/a'));
+    } else {
+      var w = v / max * 100;
+      var bar = el('div', 'bar');
+      bar.style.width = w + '%';
+      bar.style.background = depColor(sysDep(r.sys));
+      track.appendChild(bar);
+      var val = el('span', 'bar-val', format(v));
+      val.style.left = 'calc(' + w + '% + 8px)';
+      track.appendChild(val);
+    }
+    row.appendChild(lab);
+    row.appendChild(track);
+    attachTip(row, function () {
+      return { title: sysLabel(r.sys), lines: [title + ': ' + (v === null || v === undefined ? 'n/a' : format(v)), r.o.runs + ' run(s)'] };
+    });
+    list.appendChild(row);
+  });
+  card.appendChild(list);
+  parent.appendChild(card);
+}
+
+function renderOps(runs) {
+  var host = $('#ops');
+  clear(host);
+  var rows = [];
+  groupBySystem(runs).forEach(function (rs, sys) { rows.push({ sys: sys, o: operational(rs) }); });
+  var llmRows = rows.filter(function (r) { return sysDep(r.sys) !== BASE; });
+  barChart(host, 'Invalid report IDs', 'Share of cited IDs that are not in the customer data', llmRows,
+    function (r) { return r.o.rate; }, pct);
+  barChart(host, 'Latency', 'Seconds per run', llmRows, function (r) { return r.o.latency; },
+    function (v) { return v.toFixed(1) + ' s'; });
+  barChart(host, 'Completion tokens', 'Per run (includes reasoning tokens, if any)', llmRows,
+    function (r) { return r.o.completion; }, function (v) { return thousands(v); });
+  barChart(host, 'Findings', 'Per run, baseline included', rows, function (r) { return r.o.findings; },
+    function (v) { return v.toFixed(1); });
+
+  var t = $('#opstable');
+  clear(t);
+  var table = el('table');
+  var head = el('tr');
+  ['System', 'Runs', 'Prompt tokens', 'Completion tokens', 'Latency (s)', 'Findings', 'Invalid / cited IDs', 'Runs with invalid'].forEach(function (h, i) {
+    head.appendChild(el('th', i ? 'num' : null, h));
+  });
+  var thead = el('thead');
+  thead.appendChild(head);
+  table.appendChild(thead);
+  var tbody = el('tbody');
+  rows.forEach(function (r) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, sysLabel(r.sys)));
+    [String(r.o.runs), thousands(r.o.prompt), thousands(r.o.completion), fmt(r.o.latency, 1), fmt(r.o.findings, 1),
+      r.o.invalid + ' / ' + r.o.cited, String(r.o.withInv)].forEach(function (c) { tr.appendChild(el('td', 'num', c)); });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  t.appendChild(table);
+}
+
+function statusCell(status, title, lines, ref) {
+  var s = STATUS[status] || STATUS.unclear;
+  var td = el('td', 'cell ' + s.cls + (ref ? ' st-ref' : ''));
+  td.tabIndex = 0;
+  td.appendChild(el('span', 'glyph', s.g));
+  td.appendChild(el('span', null, status));
+  attachTip(td, function () { return { title: title, lines: lines }; });
+  return td;
+}
+function renderStabKey() {
+  var k = $('#stabkey');
+  clear(k);
+  ['strengthening', 'stable', 'weakening', 'unclear'].forEach(function (s) {
+    var span = el('span');
+    var sw = el('i', STATUS[s].cls);
+    sw.style.border = '1px solid var(--axis)';
+    span.appendChild(sw);
+    span.appendChild(el('span', null, STATUS[s].g + ' ' + s));
+    k.appendChild(span);
+  });
+  var ref = el('span');
+  ref.appendChild(el('i', 'st-ref'));
+  ref.appendChild(el('span', null, 'outlined = manual reference'));
+  k.appendChild(ref);
+}
+function sysHeader(s) {
+  var th = el('th', 'sys');
+  var dep = el('div', 'dep');
+  var dot = el('i', 'dot');
+  dot.style.background = depColor(sysDep(s));
+  dep.appendChild(dot);
+  dep.appendChild(el('span', null, sysDep(s)));
+  th.appendChild(dep);
+  th.appendChild(el('div', 'mode', sysMode(s)));
+  return th;
+}
+function renderHeat(host, dim, runs) {
+  clear(host);
+  var systems = systemsIn(runs);
+  var slugs = Array.from(new Set(runs.map(function (r) { return r.slug; })));
+  slugs.sort(function (a, b) { return custName(a).localeCompare(custName(b)); });
+  var hasRef = slugs.some(function (s) { return D.references[s]; });
+  var idx = new Map();
+  runs.forEach(function (r) { idx.set(r.slug + '|' + sysKey(r), r); });
+  var table = el('table', 'heat');
+  var thead = el('thead');
+  var hr = el('tr');
+  hr.appendChild(el('th', null, 'Customer'));
+  if (hasRef) {
+    var th = el('th', 'sys');
+    th.appendChild(el('div', 'dep', 'Reference'));
+    th.appendChild(el('div', 'mode', 'manual'));
+    hr.appendChild(th);
+  }
+  systems.forEach(function (s) { hr.appendChild(sysHeader(s)); });
+  thead.appendChild(hr);
+  table.appendChild(thead);
+  var tbody = el('tbody');
+  slugs.forEach(function (slug) {
+    var name = custName(slug);
+    var tr = el('tr');
+    tr.appendChild(el('td', 'cust', name));
+    if (hasRef) {
+      var ref = D.references[slug];
+      if (ref) {
+        var a = ref.stability[dim];
+        tr.appendChild(statusCell(a.status, name + ' ' + MID + ' manual reference', [dim + ': ' + a.status, a.rationale || ''], true));
+      } else {
+        tr.appendChild(el('td', 'cell st-none', DASH));
+      }
+    }
+    systems.forEach(function (s) {
+      var r = idx.get(slug + '|' + s);
+      if (!r) { tr.appendChild(el('td', 'cell st-none', DASH)); return; }
+      var a = r.f.stability_assessments[dim];
+      tr.appendChild(statusCell(a.status, name + ' ' + MID + ' ' + sysLabel(s),
+        [dim + ': ' + a.status, a.rationale, (a.supporting_report_ids || []).length + ' cited report(s)'], false));
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  host.appendChild(table);
+  if (!slugs.length) host.appendChild(el('div', 'empty', 'No runs for this selection.'));
+}
+
+function agreementValue(runs, a, b, metric) {
+  var idx = new Map();
+  runs.forEach(function (r) { idx.set(r.slug + '|' + sysKey(r), r); });
+  var slugs = Array.from(new Set(runs.map(function (r) { return r.slug; })));
+  var same = 0, total = 0, jac = [], n = 0;
+  slugs.forEach(function (s) {
+    var ra = idx.get(s + '|' + a), rb = idx.get(s + '|' + b);
+    if (!ra || !rb) return;
+    n++;
+    DIMS.forEach(function (d) {
+      total++;
+      if (ra.f.stability_assessments[d].status === rb.f.stability_assessments[d].status) same++;
+    });
+    var ka = new Set(ra.f.findings.map(function (f) { return f.finding_type + '|' + f.category; }));
+    var kb = new Set(rb.f.findings.map(function (f) { return f.finding_type + '|' + f.category; }));
+    var inter = 0;
+    ka.forEach(function (k) { if (kb.has(k)) inter++; });
+    var union = ka.size + kb.size - inter;
+    jac.push(union ? inter / union : 1);
+  });
+  if (!n) return { v: null, n: 0 };
+  return { v: metric === 'stability' ? same / total : mean(jac), n: n };
+}
+function renderAgree(runs) {
+  var seg = $('#agreeseg');
+  clear(seg);
+  [['stability', 'Stability status'], ['findings', 'Finding overlap']].forEach(function (o) {
+    var b = el('button', state.agree === o[0] ? 'on' : '', o[1]);
+    b.type = 'button';
+    b.addEventListener('click', function () { state.agree = o[0]; renderAgree(selRunsRepeat()); });
+    seg.appendChild(b);
+  });
+  var host = $('#agree');
+  clear(host);
+  var systems = systemsIn(runs);
+  if (systems.length < 2) { host.appendChild(el('div', 'empty', 'Two or more systems are needed.')); return; }
+  var table = el('table', 'heat');
+  var hr = el('tr');
+  hr.appendChild(el('th', null, ''));
+  systems.forEach(function (s) { hr.appendChild(sysHeader(s)); });
+  var thead = el('thead');
+  thead.appendChild(hr);
+  table.appendChild(thead);
+  var tbody = el('tbody');
+  systems.forEach(function (a) {
+    var tr = el('tr');
+    tr.appendChild(el('td', 'cust', sysLabel(a)));
+    systems.forEach(function (b) {
+      if (a === b) { tr.appendChild(el('td', 'cellv st-none', DASH)); return; }
+      var res = agreementValue(runs, a, b, state.agree);
+      var td = el('td', 'cellv');
+      td.tabIndex = 0;
+      if (res.v === null) {
+        td.textContent = DASH;
+        td.className += ' st-none';
+      } else {
+        var c = seqColor(res.v);
+        td.style.background = c.bg;
+        td.style.color = c.fg;
+        td.textContent = res.v.toFixed(2);
+      }
+      attachTip(td, function () {
+        return { title: sysLabel(a) + ' vs ' + sysLabel(b),
+          lines: [(state.agree === 'stability' ? 'Same stability status' : 'Finding overlap (Jaccard)') + ': ' + fmt(res.v), res.n + ' customer(s)'] };
+      });
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  host.appendChild(table);
+}
+
+function renderQuality(runs) {
+  var host = $('#quality');
+  clear(host);
+  var annotated = Array.from(new Set(runs.filter(function (r) { return D.references[r.slug]; }).map(function (r) { return r.slug; })));
+  if (!annotated.length) {
+    $('#qualsub').textContent = 'No completed annotations for the selected customers yet. This table fills in once the annotation files are done.';
+    host.appendChild(el('div', 'empty', 'Waiting for manual annotations.'));
+    return;
+  }
+  $('#qualsub').textContent = 'Against ' + annotated.length + ' annotated customer(s). Precision, recall and F1 match findings on type, category and a shared report (F1 t+c: type and category only); mean ' + PM + ' sd over repeats.';
+  var rows = [];
+  groupBySystem(runs).forEach(function (rs, sys) {
+    var q = qualityFor(rs);
+    if (!q.length) return;
+    rows.push({
+      sys: sys, precision: summarize(q, 'precision'), recall: summarize(q, 'recall'), f1: summarize(q, 'f1'), f1tc: summarize(q, 'f1tc'),
+      dev: summarize(q, 'dev'), sp: summarize(q, 'sp'), abst: summarize(q, 'abst')
+    });
+  });
+  var cols = [['precision', 'Precision'], ['recall', 'Recall'], ['f1', 'F1'], ['f1tc', 'F1 (type+cat.)'], ['dev', 'Development acc.'],
+    ['sp', 'Stability accuracy'], ['abst', 'Abstention']];
+  var best = {};
+  cols.forEach(function (c) {
+    var v = rows.map(function (r) { return r[c[0]] ? r[c[0]].m : null; }).filter(function (x) { return x !== null; });
+    best[c[0]] = v.length ? Math.max.apply(null, v) : null;
+  });
+  var table = el('table');
+  var hr = el('tr');
+  hr.appendChild(el('th', null, 'System'));
+  cols.forEach(function (c) { hr.appendChild(el('th', 'num', c[1])); });
+  var thead = el('thead');
+  thead.appendChild(hr);
+  table.appendChild(thead);
+  var tbody = el('tbody');
+  rows.forEach(function (r) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, sysLabel(r.sys)));
+    cols.forEach(function (c) {
+      var x = r[c[0]];
+      tr.appendChild(el('td', 'num' + (x && best[c[0]] !== null && x.m === best[c[0]] ? ' best' : ''), pm(x)));
+    });
+    tbody.appendChild(tr);
+  });
+  var refs = annotated.map(function (s) { return D.references[s]; });
+  var tr2 = el('tr');
+  tr2.appendChild(el('td', 'muted', 'always unclear (stability only)'));
+  cols.forEach(function (c) {
+    var v = null;
+    if (c[0] === 'sp') {
+      v = refs.filter(function (r) { return r.stability.product_value.status === 'unclear'; }).length / refs.length;
+    }
+    tr2.appendChild(el('td', 'num muted', v === null ? DASH : v.toFixed(2)));
+  });
+  tbody.appendChild(tr2);
+  table.appendChild(tbody);
+  host.appendChild(table);
+}
+
+function idLinks(ids) {
+  var box = el('div', 'ids');
+  (ids || []).forEach(function (id) {
+    var url = D.links[id];
+    if (url && url.indexOf('https://') === 0) {
+      var a = el('a', null, id);
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      box.appendChild(a);
+    } else {
+      box.appendChild(el('span', 'muted', id));
+    }
+  });
+  return box;
+}
+function findingBlock(f) {
+  var d = el('article', 'finding');
+  var chips = el('div');
+  [f.finding_type, f.category, f.development, f.severity].forEach(function (c) {
+    if (c) chips.appendChild(el('span', 'chip', c));
+  });
+  d.appendChild(chips);
+  if (f.topic) d.appendChild(el('div', 'topic', f.topic));
+  if (f.explanation) d.appendChild(el('p', null, f.explanation));
+  d.appendChild(idLinks(f.supporting_report_ids));
+  return d;
+}
+function stabilityBlock(get) {
+  var box = el('div', 'stab');
+  DIMS.forEach(function (dim) {
+    var a = get(dim);
+    box.appendChild(el('div', 'muted', dim));
+    var cell = el('div');
+    cell.appendChild(el('span', 'chip status', (STATUS[a.status] ? STATUS[a.status].g + ' ' : '') + (a.status || DASH)));
+    if (a.rationale) cell.appendChild(el('p', null, a.rationale));
+    cell.appendChild(idLinks(a.supporting_report_ids));
+    box.appendChild(cell);
+  });
+  return box;
+}
+function renderDetail(runs) {
+  var host = $('#detail');
+  clear(host);
+  var sub = $('#detailsub');
+  if (state.customer === 'all') {
+    sub.textContent = 'Choose a customer in the filter row to compare every system and the manual reference side by side.';
+    return;
+  }
+  sub.textContent = custName(state.customer) + '. Report IDs open the visit report in Salesforce.';
+  var ref = D.references[state.customer];
+  if (ref) {
+    var rc = el('section', 'card sys-card');
+    var h = el('div', 'sys-head');
+    h.appendChild(el('span', null, 'Manual reference'));
+    h.appendChild(el('small', null, 'reviewer: ' + (ref.reviewer || DASH)));
+    rc.appendChild(h);
+    rc.appendChild(stabilityBlock(function (d) { return ref.stability[d]; }));
+    if (ref.no_meaningful_development) rc.appendChild(el('p', 'muted', 'Reviewer: no meaningful development.'));
+    ref.findings.forEach(function (f) { rc.appendChild(findingBlock(f)); });
+    host.appendChild(rc);
+  }
+  var byKey = new Map();
+  runs.forEach(function (r) { byKey.set(sysKey(r), r); });
+  systemsIn(runs).forEach(function (s) {
+    var r = byKey.get(s);
+    var c = el('section', 'card sys-card');
+    var h = el('div', 'sys-head');
+    var dot = el('i', 'dot');
+    dot.style.background = depColor(sysDep(s));
+    h.appendChild(dot);
+    h.appendChild(el('span', null, sysLabel(s)));
+    var meta = r.deployment === BASE ? 'rule-based' :
+      fmt(r.ev.latency_seconds, 1) + ' s, ' + thousands(r.ev.prompt_tokens) + ' + ' + thousands(r.ev.completion_tokens) + ' tokens';
+    h.appendChild(el('small', null, meta));
+    c.appendChild(h);
+    c.appendChild(stabilityBlock(function (d) { return r.f.stability_assessments[d]; }));
+    if ((r.ev.invalid_report_ids || []).length) {
+      c.appendChild(el('p', 'muted', 'Invalid report IDs cited: ' + r.ev.invalid_report_ids.join(', ')));
+    }
+    if (r.f.insufficient_evidence) c.appendChild(el('p', 'muted', 'Model reports insufficient evidence.'));
+    r.f.findings.forEach(function (f) { c.appendChild(findingBlock(f)); });
+    host.appendChild(c);
+  });
+}
+
+function renderSupport() {
+  var host = $('#support');
+  clear(host);
+  var S = D.support;
+  if (!S || !S.customers.length) {
+    $('#supportsub').textContent = 'No support_usage.json found next to the run files. Run support_usage.py for the same customers.';
+    return;
+  }
+  var lc = S.level_counts;
+  $('#supportsub').textContent = 'Share of visit reports tagged "Technical advice given" (AI tag, not validated; support calls and e-mails are not in the visit reports). ' +
+    'Level: none ' + lc.none + ', low ' + lc.low + ', medium ' + lc.medium + ', high ' + lc.high + '. ' +
+    'Low < ' + S.thresholds.low_below + ', high >= ' + S.thresholds.high_from + '; trend compares the later and earlier half of the reports (change >= ' + S.thresholds.trend_delta + ').';
+  var table = el('table');
+  var hr = el('tr');
+  ['Customer', 'Reports', 'Advice reports', 'Share', 'Level', 'Earlier half', 'Later half', 'Trend'].forEach(function (t, i) {
+    hr.appendChild(el('th', i ? 'num' : null, t));
+  });
+  var thead = el('thead');
+  thead.appendChild(hr);
+  table.appendChild(thead);
+  var tbody = el('tbody');
+  S.customers.slice().sort(function (a, b) { return b.share - a.share; }).forEach(function (c) {
+    var tr = el('tr');
+    tr.appendChild(el('td', null, c.customer));
+    [c.reports, c.advice_reports, c.share.toFixed(2), c.level, c.share_earlier_half.toFixed(2), c.share_later_half.toFixed(2), c.trend].forEach(function (v) {
+      tr.appendChild(el('td', 'num', String(v)));
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  host.appendChild(table);
+}
+
+function render() {
+  var runs = selRuns(), runsRep = selRunsRepeat();
+  $('#subtitle').textContent = D.meta.runs_dir + ' ' + MID + ' generated ' + D.meta.generated;
+  renderKpis(runs);
+  renderOps(runs);
+  renderStabKey();
+  renderHeat($('#heat-product'), 'product_value', runsRep);
+  renderSupport();
+  renderAgree(runsRep);
+  renderQuality(runs);
+  renderDetail(runsRep);
+  hideTip();
+}
+
+$('#theme').addEventListener('click', function () {
+  document.documentElement.setAttribute('data-theme', isDark() ? 'light' : 'dark');
+  render();
+});
+$('#foot').textContent = 'Confidential: contains text derived from customer visit reports. Model colours are fixed per model name; stability uses a blue-red diverging pair with a neutral midpoint.';
+buildFilters();
+render();
+})();
+</script>
+</body>
+</html>

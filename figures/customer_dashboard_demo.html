@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer developments</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #fff; --ink: #1b1f24; --ink-2: #4a525c; --muted: #6b7480;
+    --line: #dde1e6; --accent: #1f5fa8; --accent-soft: #e8f0fa;
+    --weak: #b3261e; --weak-soft: #fbeceb; --strong: #1e7a3c; --strong-soft: #e9f5ed;
+    --stable: #3d5a80; --stable-soft: #eaf0f7; --unclear: #6b7480; --unclear-soft: #f0f1f3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; }
+  header .meta { color: var(--muted); font-size: 12.5px; }
+  .layout { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 54px); }
+  nav { background: var(--surface); border-right: 1px solid var(--line); padding: 10px 8px; overflow-y: auto; }
+  nav input { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; font: inherit; }
+  .tab { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 6px; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+  .tab:hover { background: var(--bg); }
+  .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .tab .count { color: var(--muted); font-size: 12px; font-weight: 400; white-space: nowrap; }
+  main { padding: 20px 28px 40px; max-width: 1100px; }
+  h2 { margin: 0 0 2px; font-size: 22px; }
+  .facts { color: var(--ink-2); margin-bottom: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; padding: 3px 10px; border-radius: 999px; font-size: 13px; }
+  .status.weakening { color: var(--weak); background: var(--weak-soft); }
+  .status.strengthening { color: var(--strong); background: var(--strong-soft); }
+  .status.stable { color: var(--stable); background: var(--stable-soft); }
+  .status.unclear { color: var(--unclear); background: var(--unclear-soft); }
+  .rationale { margin: 8px 0 6px; color: var(--ink-2); }
+  .filters { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
+  .filters button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink-2); }
+  .filters button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .finding { border-left: 3px solid var(--line); }
+  .finding.risk { border-left-color: var(--weak); }
+  .finding.opportunity { border-left-color: var(--strong); }
+  .finding.trend { border-left-color: var(--stable); }
+  .finding .top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; font-size: 12.5px; color: var(--ink-2); }
+  .finding .kind { font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 11.5px; }
+  .finding.risk .kind { color: var(--weak); }
+  .finding.opportunity .kind { color: var(--strong); }
+  .finding.trend .kind { color: var(--stable); }
+  .pill { border: 1px solid var(--line); border-radius: 4px; padding: 0 6px; }
+  .finding h4 { margin: 2px 0 4px; font-size: 15px; }
+  .finding p { margin: 0 0 8px; color: var(--ink-2); }
+  .refs { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ref { border: 1px solid var(--line); background: var(--bg); border-radius: 4px; padding: 1px 7px; font: 12px Consolas, monospace; cursor: pointer; color: var(--ink); }
+  .ref:hover, .ref.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .empty { color: var(--muted); font-style: italic; }
+  details.report { border-top: 1px solid var(--line); padding: 7px 0; }
+  details.report summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; }
+  details.report summary .id { font: 12px Consolas, monospace; }
+  details.report summary .when { color: var(--muted); font-size: 12.5px; }
+  details.report summary .cited { color: var(--accent); font-size: 12px; }
+  details.report .body { white-space: pre-wrap; color: var(--ink-2); margin: 6px 0 4px 18px; }
+  aside { position: fixed; top: 0; right: 0; width: min(520px, 92vw); height: 100vh; background: var(--surface); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.08); padding: 18px 20px; overflow-y: auto; transform: translateX(105%); transition: transform .18s ease; }
+  aside.open { transform: none; }
+  aside .close { float: right; border: 0; background: none; font-size: 22px; cursor: pointer; color: var(--muted); }
+  aside .head { font: 13px Consolas, monospace; margin-bottom: 2px; }
+  aside .sub { color: var(--muted); margin-bottom: 10px; }
+  aside .body { white-space: pre-wrap; }
+  a { color: var(--accent); }
+  .note { color: var(--muted); font-size: 12.5px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Customer developments</h1>
+  <div class="meta" id="meta"></div>
+</header>
+<div class="layout">
+  <nav>
+    <input id="search" type="search" placeholder="Filter customers" aria-label="Filter customers">
+    <div id="tabs" role="tablist" aria-orientation="vertical"></div>
+  </nav>
+  <main id="view" role="tabpanel"></main>
+</div>
+<aside id="drawer" aria-hidden="true"></aside>
+<script>
+const DATA = {"meta": {"model": "gpt-6.1-sol", "mode": "combined", "generated": "2026-11-03", "categories": {"market_intelligence": "Market intelligence", "business_opportunity": "Business opportunity", "complaint": "Complaint", "competitor_intelligence": "Competitor intelligence", "sales_loss": "Sales loss", "customer_technical_information": "Customer technical information", "sentiment": "Sentiment"}}, "customers": [{"customer": "Customer A", "types": {"visit report": 5, "case": 1}, "first": "2024-H1", "last": "2026-H1", "insufficient": false, "product_value": {"status": "weakening", "rationale": "From 2024-H2 the customer repeatedly asked for a review of terms with reference to a competing offer, and in 2025-H2 it qualified the competing product and decided to split supply. Positive trial results do not outweigh the move of part of the volume to a competitor.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, "findings": [{"finding_type": "risk", "category": "competitor_intelligence", "topic": "Competing product qualified and supply to be split", "development": "increasing", "severity": "high", "explanation": "In 2024-H2 the customer mentioned a competing offer and asked for a review of terms, repeated the request in 2025-H1, and in 2025-H2 qualified the competing product for one line and decided to split supply.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, {"finding_type": "opportunity", "category": "business_opportunity", "topic": "Inoculant trial extended to a second line", "development": "increasing", "severity": "medium", "explanation": "A trial requested in 2024-H1 gave fewer shrinkage defects in 2025-H1, and the customer extended it to a second line.", "supporting_report_ids": ["VIS000101", "VIS000103"]}, {"finding_type": "opportunity", "category": "business_opportunity", "topic": "New casting programme for a large OEM", "development": "new", "severity": "medium", "explanation": "In 2026-H1 the customer announced a new casting programme and asked for technical support on process settings.", "supporting_report_ids": ["VIS000106"]}, {"finding_type": "risk", "category": "complaint", "topic": "Late delivery of one order", "development": "unclear", "severity": "low", "explanation": "One late delivery in 2025-H1 was resolved with a replacement; no later report mentions delivery problems.", "supporting_report_ids": ["CAS000104"]}], "reports": [{"id": "VIS000101", "date": "2024-02-14", "period": "2024-H1", "type": "visit report", "url": "", "text": "Quarterly visit. Customer runs two moulding lines at full capacity and is satisfied with delivery reliability. Asked for a trial of a new inoculant for thin-walled castings."}, {"id": "VIS000102", "date": "2024-09-03", "period": "2024-H2", "type": "visit report", "url": "", "text": "Trial planned for next month. Customer mentioned that a competitor has offered a similar product and asked for a review of the commercial terms."}, {"id": "VIS000103", "date": "2025-03-11", "period": "2025-H1", "type": "visit report", "url": "", "text": "Trial results good: fewer shrinkage defects. Customer will extend the trial to a second line. Repeated the request for a review of terms."}, {"id": "CAS000104", "date": "2025-05-20", "period": "2025-H1", "type": "case", "url": "", "text": "Case: late delivery of one order; customer had to adjust production. Resolved with a replacement delivery."}, {"id": "VIS000105", "date": "2025-10-07", "period": "2025-H2", "type": "visit report", "url": "", "text": "Customer qualified the competing product for one line and will split supply between two suppliers from next quarter."}, {"id": "VIS000106", "date": "2026-02-18", "period": "2026-H1", "type": "visit report", "url": "", "text": "Customer plans a new casting programme for a large OEM and asked for technical support on process settings."}]}, {"customer": "Customer B", "types": {"visit report": 5, "case": 1}, "first": "2024-H1", "last": "2026-H1", "insufficient": false, "product_value": {"status": "stable", "rationale": "From 2024-H2 the customer repeatedly asked for a review of terms with reference to a competing offer, and in 2025-H2 it qualified the competing product and decided to split supply. Positive trial results do not outweigh the move of part of the volume to a competitor.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, "findings": [{"finding_type": "risk", "category": "competitor_intelligence", "topic": "Competing product qualified and supply to be split", "development": "increasing", "severity": "high", "explanation": "In 2024-H2 the customer mentioned a competing offer and asked for a review of terms, repeated the request in 2025-H1, and in 2025-H2 qualified the competing product for one line and decided to split supply.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, {"finding_type": "opportunity", "category": "business_opportunity", "topic": "Inoculant trial extended to a second line", "development": "increasing", "severity": "medium", "explanation": "A trial requested in 2024-H1 gave fewer shrinkage defects in 2025-H1, and the customer extended it to a second line.", "supporting_report_ids": ["VIS000101", "VIS000103"]}, {"finding_type": "opportunity", "category": "business_opportunity", "topic": "New casting programme for a large OEM", "development": "new", "severity": "medium", "explanation": "In 2026-H1 the customer announced a new casting programme and asked for technical support on process settings.", "supporting_report_ids": ["VIS000106"]}], "reports": [{"id": "VIS000101", "date": "2024-02-14", "period": "2024-H1", "type": "visit report", "url": "", "text": "Quarterly visit. Customer runs two moulding lines at full capacity and is satisfied with delivery reliability. Asked for a trial of a new inoculant for thin-walled castings."}, {"id": "VIS000102", "date": "2024-09-03", "period": "2024-H2", "type": "visit report", "url": "", "text": "Trial planned for next month. Customer mentioned that a competitor has offered a similar product and asked for a review of the commercial terms."}, {"id": "VIS000103", "date": "2025-03-11", "period": "2025-H1", "type": "visit report", "url": "", "text": "Trial results good: fewer shrinkage defects. Customer will extend the trial to a second line. Repeated the request for a review of terms."}, {"id": "CAS000104", "date": "2025-05-20", "period": "2025-H1", "type": "case", "url": "", "text": "Case: late delivery of one order; customer had to adjust production. Resolved with a replacement delivery."}, {"id": "VIS000105", "date": "2025-10-07", "period": "2025-H2", "type": "visit report", "url": "", "text": "Customer qualified the competing product for one line and will split supply between two suppliers from next quarter."}, {"id": "VIS000106", "date": "2026-02-18", "period": "2026-H1", "type": "visit report", "url": "", "text": "Customer plans a new casting programme for a large OEM and asked for technical support on process settings."}]}, {"customer": "Customer C", "types": {"visit report": 5, "case": 1}, "first": "2024-H1", "last": "2026-H1", "insufficient": false, "product_value": {"status": "strengthening", "rationale": "From 2024-H2 the customer repeatedly asked for a review of terms with reference to a competing offer, and in 2025-H2 it qualified the competing product and decided to split supply. Positive trial results do not outweigh the move of part of the volume to a competitor.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, "findings": [{"finding_type": "risk", "category": "competitor_intelligence", "topic": "Competing product qualified and supply to be split", "development": "increasing", "severity": "high", "explanation": "In 2024-H2 the customer mentioned a competing offer and asked for a review of terms, repeated the request in 2025-H1, and in 2025-H2 qualified the competing product for one line and decided to split supply.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, {"finding_type": "opportunity", "category": "business_opportunity", "topic": "Inoculant trial extended to a second line", "development": "increasing", "severity": "medium", "explanation": "A trial requested in 2024-H1 gave fewer shrinkage defects in 2025-H1, and the customer extended it to a second line.", "supporting_report_ids": ["VIS000101", "VIS000103"]}, {"finding_type": "opportunity", "category": "business_opportunity", "topic": "New casting programme for a large OEM", "development": "new", "severity": "medium", "explanation": "In 2026-H1 the customer announced a new casting programme and asked for technical support on process settings.", "supporting_report_ids": ["VIS000106"]}, {"finding_type": "risk", "category": "complaint", "topic": "Late delivery of one order", "development": "unclear", "severity": "low", "explanation": "One late delivery in 2025-H1 was resolved with a replacement; no later report mentions delivery problems.", "supporting_report_ids": ["CAS000104"]}], "reports": [{"id": "VIS000101", "date": "2024-02-14", "period": "2024-H1", "type": "visit report", "url": "", "text": "Quarterly visit. Customer runs two moulding lines at full capacity and is satisfied with delivery reliability. Asked for a trial of a new inoculant for thin-walled castings."}, {"id": "VIS000102", "date": "2024-09-03", "period": "2024-H2", "type": "visit report", "url": "", "text": "Trial planned for next month. Customer mentioned that a competitor has offered a similar product and asked for a review of the commercial terms."}, {"id": "VIS000103", "date": "2025-03-11", "period": "2025-H1", "type": "visit report", "url": "", "text": "Trial results good: fewer shrinkage defects. Customer will extend the trial to a second line. Repeated the request for a review of terms."}, {"id": "CAS000104", "date": "2025-05-20", "period": "2025-H1", "type": "case", "url": "", "text": "Case: late delivery of one order; customer had to adjust production. Resolved with a replacement delivery."}, {"id": "VIS000105", "date": "2025-10-07", "period": "2025-H2", "type": "visit report", "url": "", "text": "Customer qualified the competing product for one line and will split supply between two suppliers from next quarter."}, {"id": "VIS000106", "date": "2026-02-18", "period": "2026-H1", "type": "visit report", "url": "", "text": "Customer plans a new casting programme for a large OEM and asked for technical support on process settings."}]}, {"customer": "Customer D", "types": {"visit report": 5, "case": 1}, "first": "2024-H1", "last": "2026-H1", "insufficient": false, "product_value": {"status": "unclear", "rationale": "From 2024-H2 the customer repeatedly asked for a review of terms with reference to a competing offer, and in 2025-H2 it qualified the competing product and decided to split supply. Positive trial results do not outweigh the move of part of the volume to a competitor.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, "findings": [{"finding_type": "risk", "category": "competitor_intelligence", "topic": "Competing product qualified and supply to be split", "development": "increasing", "severity": "high", "explanation": "In 2024-H2 the customer mentioned a competing offer and asked for a review of terms, repeated the request in 2025-H1, and in 2025-H2 qualified the competing product for one line and decided to split supply.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, {"finding_type": "opportunity", "category": "business_opportunity", "topic": "Inoculant trial extended to a second line", "development": "increasing", "severity": "medium", "explanation": "A trial requested in 2024-H1 gave fewer shrinkage defects in 2025-H1, and the customer extended it to a second line.", "supporting_report_ids": ["VIS000101", "VIS000103"]}], "reports": [{"id": "VIS000101", "date": "2024-02-14", "period": "2024-H1", "type": "visit report", "url": "", "text": "Quarterly visit. Customer runs two moulding lines at full capacity and is satisfied with delivery reliability. Asked for a trial of a new inoculant for thin-walled castings."}, {"id": "VIS000102", "date": "2024-09-03", "period": "2024-H2", "type": "visit report", "url": "", "text": "Trial planned for next month. Customer mentioned that a competitor has offered a similar product and asked for a review of the commercial terms."}, {"id": "VIS000103", "date": "2025-03-11", "period": "2025-H1", "type": "visit report", "url": "", "text": "Trial results good: fewer shrinkage defects. Customer will extend the trial to a second line. Repeated the request for a review of terms."}, {"id": "CAS000104", "date": "2025-05-20", "period": "2025-H1", "type": "case", "url": "", "text": "Case: late delivery of one order; customer had to adjust production. Resolved with a replacement delivery."}, {"id": "VIS000105", "date": "2025-10-07", "period": "2025-H2", "type": "visit report", "url": "", "text": "Customer qualified the competing product for one line and will split supply between two suppliers from next quarter."}, {"id": "VIS000106", "date": "2026-02-18", "period": "2026-H1", "type": "visit report", "url": "", "text": "Customer plans a new casting programme for a large OEM and asked for technical support on process settings."}]}, {"customer": "Customer E", "types": {"visit report": 5, "case": 1}, "first": "2024-H1", "last": "2026-H1", "insufficient": false, "product_value": {"status": "weakening", "rationale": "From 2024-H2 the customer repeatedly asked for a review of terms with reference to a competing offer, and in 2025-H2 it qualified the competing product and decided to split supply. Positive trial results do not outweigh the move of part of the volume to a competitor.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, "findings": [{"finding_type": "risk", "category": "competitor_intelligence", "topic": "Competing product qualified and supply to be split", "development": "increasing", "severity": "high", "explanation": "In 2024-H2 the customer mentioned a competing offer and asked for a review of terms, repeated the request in 2025-H1, and in 2025-H2 qualified the competing product for one line and decided to split supply.", "supporting_report_ids": ["VIS000102", "VIS000103", "VIS000105"]}, {"finding_type": "opportunity", "category": "business_opportunity", "topic": "Inoculant trial extended to a second line", "development": "increasing", "severity": "medium", "explanation": "A trial requested in 2024-H1 gave fewer shrinkage defects in 2025-H1, and the customer extended it to a second line.", "supporting_report_ids": ["VIS000101", "VIS000103"]}, {"finding_type": "opportunity", "category": "business_opportunity", "topic": "New casting programme for a large OEM", "development": "new", "severity": "medium", "explanation": "In 2026-H1 the customer announced a new casting programme and asked for technical support on process settings.", "supporting_report_ids": ["VIS000106"]}, {"finding_type": "risk", "category": "complaint", "topic": "Late delivery of one order", "development": "unclear", "severity": "low", "explanation": "One late delivery in 2025-H1 was resolved with a replacement; no later report mentions delivery problems.", "supporting_report_ids": ["CAS000104"]}], "reports": [{"id": "VIS000101", "date": "2024-02-14", "period": "2024-H1", "type": "visit report", "url": "", "text": "Quarterly visit. Customer runs two moulding lines at full capacity and is satisfied with delivery reliability. Asked for a trial of a new inoculant for thin-walled castings."}, {"id": "VIS000102", "date": "2024-09-03", "period": "2024-H2", "type": "visit report", "url": "", "text": "Trial planned for next month. Customer mentioned that a competitor has offered a similar product and asked for a review of the commercial terms."}, {"id": "VIS000103", "date": "2025-03-11", "period": "2025-H1", "type": "visit report", "url": "", "text": "Trial results good: fewer shrinkage defects. Customer will extend the trial to a second line. Repeated the request for a review of terms."}, {"id": "CAS000104", "date": "2025-05-20", "period": "2025-H1", "type": "case", "url": "", "text": "Case: late delivery of one order; customer had to adjust production. Resolved with a replacement delivery."}, {"id": "VIS000105", "date": "2025-10-07", "period": "2025-H2", "type": "visit report", "url": "", "text": "Customer qualified the competing product for one line and will split supply between two suppliers from next quarter."}, {"id": "VIS000106", "date": "2026-02-18", "period": "2026-H1", "type": "visit report", "url": "", "text": "Customer plans a new casting programme for a large OEM and asked for technical support on process settings."}]}]};
+const STATUS = {
+  weakening: ["▼", "Weakening"], strengthening: ["▲", "Strengthening"],
+  stable: ["●", "Stable"], unclear: ["?", "Unclear"],
+};
+const TYPE_ORDER = { risk: 0, opportunity: 1, trend: 2 };
+const SEV_ORDER = { high: 0, medium: 1, low: 2 };
+let current = 0, filter = "all";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
+const statusBadge = s => { const [icon, label] = STATUS[s] || ["?", cap(s)]; return `<span class="status ${esc(s)}">${icon} ${esc(label)}</span>`; };
+const refChips = ids => ids && ids.length ? `<div class="refs">${ids.map(id => `<button class="ref" data-id="${esc(id)}">${esc(id)}</button>`).join("")}</div>` : "";
+
+document.getElementById("meta").textContent =
+  `AI-generated by ${DATA.meta.model} (${DATA.meta.mode} input), ${DATA.meta.generated}. Check the cited reports before acting on a finding.`;
+
+function renderTabs() {
+  const q = document.getElementById("search").value.toLowerCase();
+  document.getElementById("tabs").innerHTML = DATA.customers.map((c, i) => c.customer.toLowerCase().includes(q) ?
+    `<button class="tab" role="tab" data-i="${i}" aria-selected="${i === current}">
+       <span>${esc(c.customer)}</span><span class="count">${c.findings.length} · ${(STATUS[c.product_value.status] || ["?"])[0]}</span>
+     </button>` : "").join("");
+}
+
+function renderView() {
+  const c = DATA.customers[current];
+  const n = c.reports.length;
+  const types = Object.entries(c.types).map(([t, k]) => `${k} ${t}${k === 1 ? "" : "s"}`).join(", ");
+  const pv = c.product_value;
+  const cited = new Set([...c.findings.flatMap(f => f.supporting_report_ids), ...(pv.supporting_report_ids || [])]);
+  const findings = c.findings
+    .filter(f => filter === "all" || f.finding_type === filter)
+    .sort((a, b) => (TYPE_ORDER[a.finding_type] - TYPE_ORDER[b.finding_type]) || (SEV_ORDER[a.severity] - SEV_ORDER[b.severity]));
+  const counts = { all: c.findings.length };
+  c.findings.forEach(f => counts[f.finding_type] = (counts[f.finding_type] || 0) + 1);
+  const btn = (key, label) => `<button data-filter="${key}" aria-pressed="${filter === key}">${label} (${counts[key] || 0})</button>`;
+
+  document.getElementById("view").innerHTML = `
+    <h2>${esc(c.customer)}</h2>
+    <div class="facts">${n} reports (${esc(types)}), ${esc(c.first)} to ${esc(c.last)}</div>
+
+    <section class="card">
+      <h3>Product value</h3>
+      ${statusBadge(pv.status)}
+      <p class="rationale">${esc(pv.rationale)}</p>
+      ${refChips(pv.supporting_report_ids)}
+    </section>
+
+    <section class="card">
+      <h3>Findings</h3>
+      <div class="filters">${btn("all", "All")}${btn("risk", "Risks")}${btn("opportunity", "Opportunities")}${btn("trend", "Trends")}</div>
+      ${c.insufficient && !c.findings.length ? `<p class="empty">The model found too little evidence for any finding.</p>` : ""}
+      ${findings.map(f => `
+        <div class="card finding ${esc(f.finding_type)}">
+          <div class="top">
+            <span class="kind">${esc(f.finding_type)}</span>
+            <span class="pill">${esc(cap(f.severity))} severity</span>
+            <span class="pill">${esc(cap(f.development))}</span>
+            <span>${esc(DATA.meta.categories[f.category] || f.category)}</span>
+          </div>
+          <h4>${esc(f.topic)}</h4>
+          <p>${esc(f.explanation)}</p>
+          ${refChips(f.supporting_report_ids)}
+        </div>`).join("") || (c.findings.length ? `<p class="empty">No findings of this type.</p>` : "")}
+    </section>
+
+    <section class="card">
+      <h3>All reports, oldest first</h3>
+      ${c.reports.map(r => `
+        <details class="report" id="r-${esc(r.id)}">
+          <summary><span class="id">${esc(r.id)}</span><span class="when">${esc(r.type)}, ${esc(r.date)} (${esc(r.period)})</span>${cited.has(r.id) ? `<span class="cited">cited</span>` : ""}</summary>
+          <div class="body">${esc(r.text)}</div>
+          ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">Open in Salesforce</a>` : ""}
+        </details>`).join("")}
+    </section>
+    <p class="note">The findings and statuses are generated by a language model and can be wrong or incomplete. Every finding cites the reports it is based on.</p>`;
+}
+
+function openReport(id) {
+  const c = DATA.customers[current];
+  const r = c.reports.find(x => x.id === id);
+  const d = document.getElementById("drawer");
+  document.querySelectorAll(".ref").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  d.innerHTML = r ? `
+    <button class="close" aria-label="Close">×</button>
+    <div class="head">${esc(r.id)}</div>
+    <div class="sub">${esc(cap(r.type))}, ${esc(r.date)} (${esc(r.period)})${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">Open in Salesforce</a>` : ""}</div>
+    <div class="body">${esc(r.text)}</div>`
+    : `<button class="close" aria-label="Close">×</button><p class="empty">Report ${esc(id)} is not in this customer's input.</p>`;
+  d.classList.add("open");
+  d.setAttribute("aria-hidden", "false");
+}
+
+function closeDrawer() {
+  const d = document.getElementById("drawer");
+  d.classList.remove("open");
+  d.setAttribute("aria-hidden", "true");
+  document.querySelectorAll(".ref.active").forEach(b => b.classList.remove("active"));
+}
+
+document.addEventListener("click", e => {
+  const tab = e.target.closest(".tab");
+  if (tab) { current = +tab.dataset.i; filter = "all"; closeDrawer(); renderTabs(); renderView(); window.scrollTo(0, 0); return; }
+  const f = e.target.closest("[data-filter]");
+  if (f) { filter = f.dataset.filter; renderView(); return; }
+  const ref = e.target.closest(".ref");
+  if (ref) { openReport(ref.dataset.id); return; }
+  if (e.target.closest(".close")) closeDrawer();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+document.getElementById("search").addEventListener("input", renderTabs);
+renderTabs();
+renderView();
+</script>
+</body>
+</html>
